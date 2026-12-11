@@ -38,7 +38,8 @@ Feature: Connection page UX issues from issues.md
     Then the SQL snippets menu content should be near the trigger
 
   Scenario: Saved query empty state opens a reviewable SQL workspace
-    Given I open the "users" table
+    Given I have a SQLite sample database connection named "e2e-sqlite-no-favorites"
+    And I open the "users" table
     When I open saved queries
     Then I should see text "No saved queries yet."
     When I open the saved query SQL workspace

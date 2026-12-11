@@ -1,5 +1,6 @@
 import { createClient } from "@libsql/client";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -14,6 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.join(__dirname, "..");
 const tmpDir = path.join(__dirname, ".tmp");
 const sampleDbPath = path.join(tmpDir, "sample.db");
+const sampleNoFavoritesDbPath = path.join(tmpDir, "sample-no-favorites.db");
 const appDbPath = path.join(tmpDir, "app.db");
 const csvDir = path.join(tmpDir, "csv");
 const peopleCsvPath = path.join(csvDir, "people.csv");
@@ -70,6 +72,14 @@ async function upsertE2eConnection(samplePath) {
       id: "e2e-sqlite-readonly-id",
       name: "e2e-sqlite-readonly",
       url: `file:${samplePath}?dadabase_readonly=1`,
+      dialect: "sqlite",
+    },
+    // Saved queries are per connection: this pristine twin keeps the empty-state
+    // scenario independent from favorites other features save on `e2e-sqlite`.
+    {
+      id: "e2e-sqlite-no-favorites-id",
+      name: "e2e-sqlite-no-favorites",
+      url: `file:${sampleNoFavoritesDbPath}`,
       dialect: "sqlite",
     },
     // CSV files as a database — directory mode over an in-memory DuckDB engine.
@@ -197,6 +207,9 @@ async function prepareSampleDb() {
   `);
 
   sampleClient.close();
+  // Untouched twin for scenarios that must start from pristine state: connection
+  // URLs are unique, so it needs its own file.
+  copyFileSync(sampleDbPath, sampleNoFavoritesDbPath);
 }
 
 function prepareCsvFixture() {
