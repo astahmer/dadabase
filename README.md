@@ -8,7 +8,7 @@ Self-host a web interface to browse tables, edit rows, and run SQL against datab
 | ----------------------------------------------------------- | ------------------------------------------------------------- |
 | ![SQL editor with a query result](docs/assets/sql-editor.png) | ![ER diagram of four related tables](docs/assets/schema-map.png) |
 
-<sub>Screenshots use a small demo SQLite shop database (customers, orders, order items, products).</sub>
+<sub>Screenshots use a small demo SQLite shop database (customers, orders, order items, products, categories).</sub>
 
 ## Quick start
 
@@ -31,6 +31,49 @@ DB_URL=file:./app.db
 To try it, open the app in your browser, connect to a test database, then pick a table in the sidebar. Browse its rows or open the SQL editor to run a query.
 
 The AI assistant is optional. Its provider key is saved in browser storage and sent to the dadabase server with chat requests so the server can call the provider. Use only a server you trust.
+
+## Use cases
+
+### See what a row points to, and what points to it
+
+An order row only shows `customer_id = 10`; finding the customer and the order's items usually means two more queries or two more tabs.
+Expand any row to list its outgoing foreign keys and the tables that reference it, and tick them to load the related rows underneath, side by side.
+
+![An order row expanded to show its customer and its three order items](docs/assets/related-rows.png)
+
+### Join tables by following foreign keys
+
+Writing the `JOIN … ON` clauses for `order_items → orders → products` by hand is slow and easy to get wrong.
+Pick relationships from the table's foreign keys; each join adds the next hop (here `orders → customers` and `products → categories`) and shows the SQL it generates, while the grid below updates.
+
+![Join builder on order_items with orders and products joined and the generated SQL](docs/assets/join-tables.png)
+
+### Know what a delete will take with it
+
+Deleting a parent row can silently cascade through several tables.
+Before deleting, Dadabase walks the foreign keys and counts the rows each cascade would remove, level by level, and suggests a safe delete order.
+
+![Delete confirmation listing 14 orders and 30 order items that would cascade](docs/assets/cascade-delete.png)
+
+### Edit a folder of CSV files like a database
+
+Spreadsheet exports get edited in a text editor or re-imported into a scratch database.
+Point a connection at a `.csv` file or a folder: each file becomes a table (types inferred by DuckDB), edits stay in memory, and **Save to file** writes them back, keeping a `.bak` of the previous version.
+
+![A suppliers.csv table with one unsaved change and a Save to file button](docs/assets/csv-folder.png)
+
+### Let an agent query your database without letting it write
+
+Giving a coding agent a database URL also gives it `DELETE`.
+The built-in [MCP server](#mcp) runs reads directly and withholds every write until the call carries `approved: true`; read-only connections refuse writes either way. Two calls against the demo database (output trimmed):
+
+```jsonc
+// query_database { "sql": "SELECT status, COUNT(*) AS orders FROM orders GROUP BY status ORDER BY orders DESC" }
+{ "ok": true, "result": { "columns": ["status", "orders"], "rowCount": 4, "rows": [{ "status": "delivered", "orders": 19 }, …] } }
+
+// query_database { "sql": "DELETE FROM orders WHERE status = 'refunded'" }
+{ "ok": false, "needsApproval": true, "message": "Mutation withheld. Call again with approved=true after user confirmation." }
+```
 
 ## Scripts
 
