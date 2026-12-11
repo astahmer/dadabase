@@ -791,7 +791,7 @@ const TableBody = <TData extends RowData>(
           </tr>
         ))}
     </tbody>
-  ) : props.enableRowVirtualization && rows.length && tableContainerRef.current ? (
+  ) : props.enableRowVirtualization && rows.length ? (
     <tbody>
       <VirtualizedTableBody
         rows={rows}
@@ -810,7 +810,7 @@ const TableBody = <TData extends RowData>(
         onExpandRowJson={props.onExpandRowJson}
         estimateItemSize={props.rowEstimateItemSize ?? estimateSizeByTableSize(props.size)}
         overscan={props.rowOverscan}
-        scrollElement={tableContainerRef.current}
+        getScrollElement={() => tableContainerRef.current}
         renderSubrows={props.renderSubrows}
         cellSelection={props.cellSelection?.getCellState}
       />

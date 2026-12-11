@@ -24,7 +24,7 @@ export interface VirtualizedTableBodyProps<TData extends RowData> {
   onExpandRowJson?: (row: Record<string, unknown>) => void;
   estimateItemSize?: number;
   overscan?: number;
-  scrollElement: HTMLDivElement;
+  getScrollElement: () => HTMLDivElement | null;
   enableColumnOrdering: boolean;
   columnOrder?: string[];
   columnVirtualization: ColumnVirtualizationState;
@@ -47,7 +47,7 @@ export function VirtualizedTableBody<TData extends RowData>({
   onExpandRowJson,
   estimateItemSize = 35,
   overscan,
-  scrollElement,
+  getScrollElement,
   columnOrder = [],
   columnVirtualization,
   renderSubrows,
@@ -56,7 +56,7 @@ export function VirtualizedTableBody<TData extends RowData>({
   const virtualizer = useVirtualizer({
     useFlushSync: false,
     count: rows.length,
-    getScrollElement: () => scrollElement,
+    getScrollElement,
     estimateSize: () => estimateItemSize,
     overscan: overscan ?? 30,
   });

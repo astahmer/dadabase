@@ -153,7 +153,7 @@ export const useConnectionPageState = ({
     table: search.table || "",
   });
 
-  const joins = Array.from(search.joins ?? []);
+  const joins = useMemo(() => Array.from(search.joins ?? []), [search.joins]);
   const columnQueries = useJoinedTables({
     url: activeConnectionUrl,
     joins: joins,

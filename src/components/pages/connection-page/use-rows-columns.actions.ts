@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import type { ForeignKeyInfo } from "#src/components/data-table/cell-context-menu.tsx";
 import type { TableColumnMetadata } from "#src/server/introspection/introspection.ts";
@@ -104,80 +104,94 @@ export const useRowsColumnsAction = (props: UseRowsColumnsActionOptions) => {
     [navigate],
   );
 
-  const actions = {
-    onFollowFK: handleFollowFK,
-    onFindReferences: handleFindReferences,
-    onShowQuickReferences: (columnName, cellValue) => {
-      navigate({
-        search: (prev) => ({
-          ...prev,
-          quickReferencesOpen: true,
-          quickReferencesColumnName: columnName,
-          quickReferencesCellValue: String(cellValue),
-        }),
-      });
-    },
-    onPrefetchReferences: (columnName, cellValue) => {
-      const col = columnMetadata.find((c) => c.name === columnName);
-      const referenceTarget = col?.foreignKey
-        ? {
-            referencedSchema: col.foreignKey.referencedSchema,
-            referencedTable: col.foreignKey.referencedTable,
-            referencedColumn: col.foreignKey.referencedColumn,
-          }
-        : {
-            referencedSchema: selectedSchema,
-            referencedTable: selectedTable,
-            referencedColumn: columnName,
-          };
+  // TanStack renders column cell functions as components; unstable actions would
+  // recreate those components and replace the click target during selection.
+  return useMemo(
+    () =>
+      ({
+        onFollowFK: handleFollowFK,
+        onFindReferences: handleFindReferences,
+        onShowQuickReferences: (columnName, cellValue) => {
+          navigate({
+            search: (prev) => ({
+              ...prev,
+              quickReferencesOpen: true,
+              quickReferencesColumnName: columnName,
+              quickReferencesCellValue: String(cellValue),
+            }),
+          });
+        },
+        onPrefetchReferences: (columnName, cellValue) => {
+          const col = columnMetadata.find((c) => c.name === columnName);
+          const referenceTarget = col?.foreignKey
+            ? {
+                referencedSchema: col.foreignKey.referencedSchema,
+                referencedTable: col.foreignKey.referencedTable,
+                referencedColumn: col.foreignKey.referencedColumn,
+              }
+            : {
+                referencedSchema: selectedSchema,
+                referencedTable: selectedTable,
+                referencedColumn: columnName,
+              };
 
-      queryClient.prefetchQuery(
-        findColumnReferencesWithCountsQueryOptions({
-          url: activeConnectionUrl,
-          referencedSchema: referenceTarget.referencedSchema,
-          referencedTable: referenceTarget.referencedTable,
-          referencedColumn: referenceTarget.referencedColumn,
-          cellValue,
-        }),
-      );
-    },
-    onNavigateToFK: handleFollowFK,
-    onNavigateToReference: handleNavigateToReference,
-    onExpandToSheet: (columnName, cellValue) => {
-      navigate({
-        search: (prev) => ({
-          ...prev,
-          quickReferencesOpen: true,
-          quickReferencesColumnName: columnName,
-          quickReferencesCellValue: String(cellValue),
-        }),
-      });
-    },
-    onMenuOpen: (columnName, cellValue) => {
-      const col = columnMetadata.find((c) => c.name === columnName);
-      const referenceTarget = col?.foreignKey
-        ? {
-            referencedSchema: col.foreignKey.referencedSchema,
-            referencedTable: col.foreignKey.referencedTable,
-            referencedColumn: col.foreignKey.referencedColumn,
-          }
-        : {
-            referencedSchema: selectedSchema,
-            referencedTable: selectedTable,
-            referencedColumn: columnName,
-          };
+          queryClient.prefetchQuery(
+            findColumnReferencesWithCountsQueryOptions({
+              url: activeConnectionUrl,
+              referencedSchema: referenceTarget.referencedSchema,
+              referencedTable: referenceTarget.referencedTable,
+              referencedColumn: referenceTarget.referencedColumn,
+              cellValue,
+            }),
+          );
+        },
+        onNavigateToFK: handleFollowFK,
+        onNavigateToReference: handleNavigateToReference,
+        onExpandToSheet: (columnName, cellValue) => {
+          navigate({
+            search: (prev) => ({
+              ...prev,
+              quickReferencesOpen: true,
+              quickReferencesColumnName: columnName,
+              quickReferencesCellValue: String(cellValue),
+            }),
+          });
+        },
+        onMenuOpen: (columnName, cellValue) => {
+          const col = columnMetadata.find((c) => c.name === columnName);
+          const referenceTarget = col?.foreignKey
+            ? {
+                referencedSchema: col.foreignKey.referencedSchema,
+                referencedTable: col.foreignKey.referencedTable,
+                referencedColumn: col.foreignKey.referencedColumn,
+              }
+            : {
+                referencedSchema: selectedSchema,
+                referencedTable: selectedTable,
+                referencedColumn: columnName,
+              };
 
-      queryClient.prefetchQuery(
-        findColumnReferencesWithCountsQueryOptions({
-          url: activeConnectionUrl,
-          referencedSchema: referenceTarget.referencedSchema,
-          referencedTable: referenceTarget.referencedTable,
-          referencedColumn: referenceTarget.referencedColumn,
-          cellValue,
-        }),
-      );
-    },
-  } satisfies Partial<UseRowsColumnsOptions>;
-
-  return actions;
+          queryClient.prefetchQuery(
+            findColumnReferencesWithCountsQueryOptions({
+              url: activeConnectionUrl,
+              referencedSchema: referenceTarget.referencedSchema,
+              referencedTable: referenceTarget.referencedTable,
+              referencedColumn: referenceTarget.referencedColumn,
+              cellValue,
+            }),
+          );
+        },
+      }) satisfies Partial<UseRowsColumnsOptions>,
+    [
+      activeConnectionUrl,
+      columnMetadata,
+      handleFindReferences,
+      handleFollowFK,
+      handleNavigateToReference,
+      navigate,
+      queryClient,
+      selectedSchema,
+      selectedTable,
+    ],
+  );
 };
