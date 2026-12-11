@@ -87,13 +87,11 @@ Then(
 Then(
   "the saved connection {string} should be read-only",
   async ({ page }, connectionName: string) => {
-    await expect(page.getByTestId(`connection-safety-${connectionName}`)).toHaveText("Read-only");
+    const badge = page.getByTestId(`connection-safety-${connectionName}`);
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveText("Read-only");
   },
 );
-
-Then("I should see a read-only saved connection", async ({ page }) => {
-  await expect(page.getByText("Read-only", { exact: true }).first()).toBeVisible();
-});
 
 When("I search saved connections for {string}", async ({ page }, query: string) => {
   await page.getByRole("textbox", { name: "Search saved connections" }).fill(query);

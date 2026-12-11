@@ -5,7 +5,6 @@ import { test } from "./fixtures.ts";
 
 const { When, Then } = createBdd(test);
 
-
 When("I switch to the structure view", async ({ page }) => {
   await page.getByTestId("view-mode-structure").click();
   // Structure view renders column metadata headings.
@@ -32,11 +31,12 @@ Then("the rows view is active", async ({ page }) => {
 });
 
 When("I click the edit button on the first row", async ({ page }) => {
-  await page.getByTestId("row-edit-button").first().click();
+  await page.getByTestId("row-actions-menu").first().click();
+  await page.getByRole("menuitem", { name: "Edit row", exact: true }).click();
 });
 
 When("I double-click the first data cell", async ({ page }) => {
-  await page.locator('[data-testid^="data-cell-"]').first().dblclick();
+  await page.getByTestId("data-cell-id").first().getByText("1", { exact: true }).dblclick();
 });
 
 Then("the URL contains the structure view mode", async ({ page }) => {
@@ -48,18 +48,15 @@ Then("the row editor sheet should be visible", async ({ page }) => {
   await expect(page.getByTestId("row-editor-sheet")).toBeVisible({ timeout: 10_000 });
 });
 
-Then(
-  "the pagination controls have accessible names and boundary hints",
-  async ({ page }) => {
-    const prev = page.getByRole("button", { name: "Previous page" }).first();
-    const next = page.getByRole("button", { name: "Next page" }).first();
-    await expect(prev).toBeVisible();
-    await expect(next).toBeVisible();
-    // Boundary hint must exist even when the control is disabled.
-    expect(await prev.getAttribute("title")).toBeTruthy();
-    expect(await next.getAttribute("title")).toBeTruthy();
-  },
-);
+Then("the pagination controls have accessible names and boundary hints", async ({ page }) => {
+  const prev = page.getByRole("button", { name: "Previous page" }).first();
+  const next = page.getByRole("button", { name: "Next page" }).first();
+  await expect(prev).toBeVisible();
+  await expect(next).toBeVisible();
+  // Boundary hint must exist even when the control is disabled.
+  expect(await prev.getAttribute("title")).toBeTruthy();
+  expect(await next.getAttribute("title")).toBeTruthy();
+});
 
 Then("no unnamed icon buttons remain on the grid surface", async ({ page }) => {
   const unnamed = await page.evaluate(() =>

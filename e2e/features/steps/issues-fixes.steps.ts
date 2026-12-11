@@ -120,7 +120,8 @@ Then("the SQL snippets menu content should be near the trigger", async ({ page }
 });
 
 When("I open saved queries", async ({ page }) => {
-  await page.getByTestId("query-favorites-toggle").click();
+  await page.getByRole("button", { name: "Saved queries", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Search saved queries" })).toBeVisible();
 });
 
 When("I open the saved query SQL workspace", async ({ page }) => {

@@ -22,7 +22,7 @@ Feature: Connection setup
 
   Scenario: Saved connections are searchable and expose their safety mode
     Given I open the connections home page
-    Then I should see a read-only saved connection
+    Then the saved connection "e2e-sqlite-readonly" should be read-only
     When I search saved connections for "unreachable"
     Then I should see the saved connection named "e2e-unreachable-pg"
     And I should not see the saved connection named "e2e-sqlite"

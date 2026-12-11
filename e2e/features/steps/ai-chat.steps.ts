@@ -383,9 +383,9 @@ const approveConsentIfPresent = async (page: Page): Promise<void> => {
 
 const typeAndSend = async (page: Page, text: string): Promise<void> => {
   // Multi-select menus intentionally stay open while selecting several items.
-  // Close any open menu before targeting the composer so the menu never masks
-  // or intercepts the input in a keyboard-driven scenario.
-  await page.keyboard.press("Escape");
+  // Escape closes the entire sidechat unless an open menu handles it first.
+  const menu = page.getByRole("menu").first();
+  if (await menu.isVisible()) await page.keyboard.press("Escape");
   // Settings deliberately take over the chat surface while open. Close them
   // after settings-focused steps before filling the composer.
   const settings = page.getByTestId("ai-settings-panel");
@@ -1734,18 +1734,34 @@ Given("the chat API streams a failed SQL tool result", async ({ page }) => {
   await installMock(page);
 });
 
+const toolResult = (page: Page, label: string) =>
+  page
+    .locator("details")
+    .filter({ has: page.locator("summary").getByText(label, { exact: true }) });
+
+const openInspectionResult = async (page: Page, label: string) => {
+  const result = toolResult(page, label);
+  const summary = result.locator(":scope > summary");
+  await expect(summary).toContainText("Completed", { timeout: 20_000 });
+  if ((await result.getAttribute("open")) === null) await summary.click();
+  await expect(result).toHaveAttribute("open", "");
+  return result;
+};
+
 Then("the preview rows result is visible", async ({ page }) => {
-  const previewRows = page.getByTestId("ai-chat-preview-rows");
-  await expect(previewRows.first()).toBeVisible({ timeout: 20_000 });
-  await expect(previewRows.first()).toContainText("Ada");
-  await expect(page.getByTestId("ai-chat-relation-status")).toContainText("1 ID unresolved");
-  await expect(page.getByTestId("ai-chat-raw-preview").first()).not.toHaveAttribute("open");
-  await page.getByTestId("ai-chat-raw-preview").first().locator("summary").click();
-  await expect(page.getByTestId("ai-chat-raw-preview").first()).toHaveAttribute("open", "");
-  await page.getByTestId("ai-chat-preview-columns").first().click();
+  const preview = await openInspectionResult(page, "Preview sample rows");
+  const previewRows = preview.getByTestId("ai-chat-preview-rows");
+  await expect(previewRows).toBeVisible();
+  await expect(previewRows).toContainText("Ada");
+  await expect(preview.getByTestId("ai-chat-relation-status")).toContainText("1 ID unresolved");
+  const rawRows = preview.getByTestId("ai-chat-raw-preview");
+  await expect(rawRows).not.toHaveAttribute("open");
+  await rawRows.locator("summary").click();
+  await expect(rawRows).toHaveAttribute("open", "");
+  await preview.getByTestId("ai-chat-preview-columns").click();
   await expect(page.getByRole("menuitemcheckbox", { name: "metadata" })).toBeVisible();
   await page.getByRole("menuitemcheckbox", { name: "metadata" }).click();
-  await expect(page.getByTestId("ai-chat-raw-preview").first()).toContainText("metadata");
+  await expect(rawRows).toContainText("metadata");
 });
 
 Then("the AI sidechat suggestions are expanded", async ({ page }) => {
@@ -1757,7 +1773,7 @@ Then("the successful SQL result shows provenance and a readable preview", async 
     timeout: 20_000,
   });
   await expect(page.getByTestId("ai-chat-run-query")).not.toHaveAttribute("open");
-  expect(await page.getByTestId("ai-chat-preview-rows").count()).toBeGreaterThanOrEqual(2);
+  await expect(toolResult(page, "Run SQL").getByTestId("ai-chat-preview-rows")).toBeVisible();
 });
 
 Then("the successful AI reply does not offer retry", async ({ page }) => {
@@ -1782,14 +1798,13 @@ Then("the successful SQL tool is marked completed", async ({ page }) => {
 });
 
 Then("the readable AI preview matches its visual snapshot", async ({ page }) => {
-  await expect(page.getByTestId("ai-chat-preview-rows")).toHaveScreenshot(
-    "ai-chat-readable-preview.png",
-    {
-      animations: "disabled",
-      caret: "hide",
-      maxDiffPixelRatio: 0.03,
-    },
-  );
+  await expect(
+    toolResult(page, "Preview sample rows").getByTestId("ai-chat-preview-rows"),
+  ).toHaveScreenshot("ai-chat-readable-preview.png", {
+    animations: "disabled",
+    caret: "hide",
+    maxDiffPixelRatio: 0.03,
+  });
 });
 
 When("I open the AI sidechat", async ({ page }) => {
@@ -1889,20 +1904,26 @@ When(
 Then("the chat threads sidebar can be resized", async ({ page }) => {
   const handle = page.getByTestId("ai-thread-list-resize-handle");
   await expect(handle).toBeVisible();
-  const before = Number(await handle.getAttribute("aria-valuenow"));
-  await handle.focus();
-  for (let index = 0; index < 20; index += 1) await handle.press("ArrowRight");
-  await expect
-    .poll(async () => Number(await handle.getAttribute("aria-valuenow")))
-    .toBeGreaterThan(before);
+  const minimum = Number(await handle.getAttribute("aria-valuemin"));
+  const maximum = Number(await handle.getAttribute("aria-valuemax"));
+  await expect(async () => {
+    await handle.press("Home");
+    await expect(handle).toHaveAttribute("aria-valuenow", String(minimum), { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await handle.press("ArrowRight");
+  await expect(handle).toHaveAttribute("aria-valuenow", String(minimum + 16));
+  await handle.press("End");
+  await expect(handle).toHaveAttribute("aria-valuenow", String(maximum));
 });
 
 Then("the table details result is visible", async ({ page }) => {
-  await expect(page.getByTestId("ai-chat-table-details")).toBeVisible({ timeout: 20_000 });
+  await openInspectionResult(page, "Inspect table details");
+  await expect(page.getByTestId("ai-chat-table-details")).toBeVisible();
   await expect(page.getByTestId("ai-chat-table-details")).toContainText("id");
 });
 
 Then("the explain SQL result is visible", async ({ page }) => {
-  await expect(page.getByTestId("ai-chat-explain-plan")).toBeVisible({ timeout: 20_000 });
+  await openInspectionResult(page, "Explain query plan");
+  await expect(page.getByTestId("ai-chat-explain-plan")).toBeVisible();
   await expect(page.getByTestId("ai-chat-explain-plan")).toContainText("Seq Scan");
 });

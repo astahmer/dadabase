@@ -39,7 +39,6 @@ Feature: Connection page UX issues from issues.md
 
   Scenario: Saved query empty state opens a reviewable SQL workspace
     Given I open the "users" table
-    And the query logger panel is expanded
     When I open saved queries
     Then I should see text "No saved queries yet."
     When I open the saved query SQL workspace
