@@ -14,9 +14,9 @@ describe("filterTablesByQuery", () => {
     expect(filterTablesByQuery(tables, "   ")).toHaveLength(3);
   });
 
-  it("matches by table name substring, case-insensitive", () => {
+  it("matches table names case-insensitively and ranks word starts above substrings", () => {
     const result = filterTablesByQuery(tables, "VIDEO");
-    expect(result.map((t) => t.name)).toEqual(["youtube_video", "video_events"]);
+    expect(result.map((t) => t.name)).toEqual(["video_events", "youtube_video"]);
   });
 
   it("matches by schema name substring", () => {

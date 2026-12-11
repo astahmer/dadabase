@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  type ChatContextAttachment,
   chatContextAttachmentKey,
   dataClassesForChatContext,
   sanitizeChatContextAttachments,
@@ -9,30 +10,28 @@ import {
 import { DEFAULT_CHAT_DATA_ACCESS } from "./chat-data-access.ts";
 
 describe("chat context attachments", () => {
-  it("removes selected row values until sample-row access is enabled", () => {
-    const attachments = sanitizeChatContextAttachments(
-      [
-        {
-          kind: "selection",
-          schema: "public",
-          table: "users",
-          columns: ["id", "email"],
-          rowIds: ["1"],
-          rows: [{ id: 1, email: "user@example.com" }],
-        },
-      ],
-      DEFAULT_CHAT_DATA_ACCESS,
-    );
+  it("keeps selection metadata but excludes row values when sample-row access is disabled", () => {
+    const selection = {
+      kind: "selection",
+      schema: "public",
+      table: "users",
+      columns: ["id", "email"],
+      rowIds: ["1"],
+    } satisfies ChatContextAttachment;
+    const selectedRows = { ...selection, rows: [{ id: 1, email: "user@example.com" }] };
 
-    expect(attachments).toEqual([
-      {
-        kind: "selection",
-        schema: "public",
-        table: "users",
-        columns: ["id", "email"],
-        rowIds: ["1"],
-      },
-    ]);
+    expect(
+      sanitizeChatContextAttachments([selectedRows], {
+        ...DEFAULT_CHAT_DATA_ACCESS,
+        sampleRows: false,
+      }),
+    ).toEqual([selection]);
+    expect(
+      sanitizeChatContextAttachments([selectedRows], {
+        ...DEFAULT_CHAT_DATA_ACCESS,
+        sampleRows: true,
+      }),
+    ).toEqual([selectedRows]);
   });
 
   it("keeps result rows only with query-result access and serializes deterministically", () => {
