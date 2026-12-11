@@ -26,6 +26,7 @@ async function ensureAppDb({ force = false, sampleDbPathForConnection } = {}) {
   mkdirSync(tmpDir, { recursive: true });
 
   if (existsSync(appDbPath) && !force) {
+    await setAppDbWalMode();
     if (sampleDbPathForConnection) {
       await upsertE2eConnection(sampleDbPathForConnection);
     }
@@ -34,11 +35,17 @@ async function ensureAppDb({ force = false, sampleDbPathForConnection } = {}) {
 
   try {
     unlinkSync(appDbPath);
+    unlinkSync(`${appDbPath}-wal`);
+    unlinkSync(`${appDbPath}-shm`);
   } catch {
     // ignore
   }
 
   const appClient = createClient({ url: `file:${appDbPath}` });
+  // Scenario steps write seed rows while the app server reads and writes the same
+  // file. In rollback-journal mode a read transaction left open by the server
+  // blocks those writes; WAL keeps readers and writers from blocking each other.
+  await appClient.execute("PRAGMA journal_mode=WAL");
   const migrationFiles = readdirSync(migrationsDir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
@@ -58,6 +65,12 @@ async function ensureAppDb({ force = false, sampleDbPathForConnection } = {}) {
   if (sampleDbPathForConnection) {
     await upsertE2eConnection(sampleDbPathForConnection);
   }
+}
+
+async function setAppDbWalMode() {
+  const appClient = createClient({ url: `file:${appDbPath}` });
+  await appClient.execute("PRAGMA journal_mode=WAL");
+  appClient.close();
 }
 
 async function upsertE2eConnection(samplePath) {
@@ -116,6 +129,11 @@ async function upsertE2eConnection(samplePath) {
 async function prepareSampleDb() {
   mkdirSync(tmpDir, { recursive: true });
   const sampleClient = createClient({ url: `file:${sampleDbPath}` });
+
+  // The app server and the Playwright worker share this file. In rollback-journal
+  // mode a read transaction left open by the app blocks the worker's reset writes
+  // for as long as it lives; WAL lets readers and the writer coexist.
+  await sampleClient.execute("PRAGMA journal_mode=WAL");
 
   await sampleClient.execute("DROP TABLE IF EXISTS posts");
   await sampleClient.execute("DROP TABLE IF EXISTS favorites");
@@ -208,7 +226,7 @@ async function prepareSampleDb() {
 
   sampleClient.close();
   // Untouched twin for scenarios that must start from pristine state: connection
-  // URLs are unique, so it needs its own file.
+  // URLs are unique, so it needs its own file. It inherits the WAL header above.
   copyFileSync(sampleDbPath, sampleNoFavoritesDbPath);
 }
 

@@ -17,6 +17,9 @@ async function resetSampleDb() {
   const run = async () => {
     const client = createClient({ url: `file:${sampleDbPath}` });
     try {
+      // Wait inside SQLite for the app's short-lived writes instead of failing the
+      // whole reset on the first collision.
+      await client.execute("PRAGMA busy_timeout = 10000");
       await client.execute("DELETE FROM posts");
       await client.execute("DELETE FROM favorites");
       await client.execute("DELETE FROM memberships");
