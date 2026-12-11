@@ -1,6 +1,5 @@
 import { createClient } from "@libsql/client";
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -126,9 +125,9 @@ async function upsertE2eConnection(samplePath) {
   appClient.close();
 }
 
-async function prepareSampleDb() {
+async function prepareSampleDb(targetPath) {
   mkdirSync(tmpDir, { recursive: true });
-  const sampleClient = createClient({ url: `file:${sampleDbPath}` });
+  const sampleClient = createClient({ url: `file:${targetPath}` });
 
   // The app server and the Playwright worker share this file. In rollback-journal
   // mode a read transaction left open by the app blocks the worker's reset writes
@@ -225,9 +224,14 @@ async function prepareSampleDb() {
   `);
 
   sampleClient.close();
+}
+
+async function prepareSampleDbs() {
+  await prepareSampleDb(sampleDbPath);
   // Untouched twin for scenarios that must start from pristine state: connection
-  // URLs are unique, so it needs its own file. It inherits the WAL header above.
-  copyFileSync(sampleDbPath, sampleNoFavoritesDbPath);
+  // URLs are unique, so it needs its own file. Build it from the same statements:
+  // copying the file right after a write can miss rows still in its -wal file.
+  await prepareSampleDb(sampleNoFavoritesDbPath);
 }
 
 function prepareCsvFixture() {
@@ -262,7 +266,7 @@ function writePaths() {
  * @param {{ forceAppDb?: boolean }} [options]
  */
 export async function prepareE2eFixtures(options = {}) {
-  await prepareSampleDb();
+  await prepareSampleDbs();
   prepareCsvFixture();
   await ensureAppDb({
     force: options.forceAppDb ?? false,
