@@ -2,17 +2,27 @@
 
 Self-host a web interface to browse tables, edit rows, and run SQL against databases such as Postgres, MySQL, SQLite, and LibSQL.
 
+![Rows of an orders table in the spreadsheet grid](docs/assets/table-grid.png)
+
+| SQL editor with a query result                              | Schema map of the same database                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------- |
+| ![SQL editor with a query result](docs/assets/sql-editor.png) | ![ER diagram of four related tables](docs/assets/schema-map.png) |
+
+<sub>Screenshots use a small demo SQLite shop database (customers, orders, order items, products).</sub>
+
 ## Quick start
 
 ```bash
 pnpm install
+pnpm migrate      # creates ./app.db (saved connections, query history)
 pnpm dev          # http://127.0.0.1:3005
 ```
 
 For a production-shaped local run, use `pnpm build && pnpm start`; it serves on
 `http://127.0.0.1:3006` and includes the MCP endpoint in the same server.
 
-Optional app DB (stores saved connections / query history):
+The app DB defaults to `./app.db`. To keep it elsewhere, set `DB_URL` for both
+`pnpm migrate` and the server:
 
 ```env
 DB_URL=file:./app.db
@@ -107,10 +117,9 @@ Dadabase exposes an approval-gated Model Context Protocol endpoint at
 `http://127.0.0.1:3006/api/mcp` after `pnpm start`.
 
 `pnpm build` also creates a production stdio server at `dist/mcp/stdio.js`.
-Register it in BB as a local command with `node` as the command, arguments
-`["dist/mcp/stdio.js"]`, and this project as its working directory. BB starts
-and stops that built process when the server is connected or disabled. The
-stdio server reads the project `.env` in its working directory.
+Register it in your MCP client as a local command with `node` as the command,
+arguments `["dist/mcp/stdio.js"]`, and this project as its working directory.
+The stdio server reads the project `.env` in its working directory.
 
 The endpoint uses Streamable HTTP, so an MCP client must initialize a session
 with a POST request before calling `tools/list` or a tool. A browser GET to the
