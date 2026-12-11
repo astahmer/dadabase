@@ -1,6 +1,6 @@
 # dadabase
 
-Local-first database GUI for exploring and editing Postgres, MySQL, SQLite, and LibSQL.
+Self-host a web interface to browse tables, edit rows, and run SQL against databases such as Postgres, MySQL, SQLite, and LibSQL.
 
 ## Quick start
 
@@ -18,11 +18,9 @@ Optional app DB (stores saved connections / query history):
 DB_URL=file:./app.db
 ```
 
-AI assistant (BYOK OpenAI — key stays in the browser; requests are proxied once so CORS works):
+To try it, open the app in your browser, connect to a test database, then pick a table in the sidebar. Browse its rows or open the SQL editor to run a query.
 
-```env
-# no server-side key required — paste sk-… in the AI drawer
-```
+The AI assistant is optional. Its provider key is saved in browser storage and sent to the dadabase server with chat requests so the server can call the provider. Use only a server you trust.
 
 ## Scripts
 
