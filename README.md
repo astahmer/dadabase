@@ -75,6 +75,13 @@ The built-in [MCP server](#mcp) runs reads directly and withholds every write un
 { "ok": false, "needsApproval": true, "message": "Mutation withheld. Call again with approved=true after user confirmation." }
 ```
 
+### Run or explain one statement at a time
+
+A scratchpad with several statements makes Run ambiguous: the whole script may run when only one query was meant.
+Dadabase splits the script as you type and puts its own **Run** and **Explain** strip above each statement, so you can run or explain exactly the one you mean and leave the rest untouched.
+
+![Two statements in the SQL editor, each with its own Run and Explain strip](docs/assets/sql-statements.png)
+
 ## Scripts
 
 | Command                     | Purpose                                    |
