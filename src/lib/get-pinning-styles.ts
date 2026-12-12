@@ -21,7 +21,9 @@ export function getPinningStyles(input: {
         : undefined,
     left: isPinned === "start" ? `${input.columnStartLeft}px` : undefined,
     right: isPinned === "end" ? `${input.columnAfterRight}px` : undefined,
-    opacity: isPinned ? 0.95 : 1,
+    // Pinned cells must be fully opaque: at partial opacity the cells scrolling
+    // underneath them (e.g. sku once the grid is scrolled) stay visible, so the
+    // sticky columns appear to overlap the first data column.
     position: isPinned ? "sticky" : ("relative" as const),
     width: input.columnSize,
     zIndex: isPinned ? 10 : 0,

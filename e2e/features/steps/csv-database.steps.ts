@@ -48,6 +48,65 @@ Then(
   },
 );
 
+Then(
+  "the sticky columns should stay clear of the first data column",
+  async ({ page }) => {
+    const grid = page.locator("[data-cell-selection-grid]");
+    const geometry = await grid.evaluate((el) => {
+      const row = el.querySelector("tbody tr");
+      if (!row) return null;
+      const cells = [...row.querySelectorAll("td")].map((td) => {
+        const rect = td.getBoundingClientRect();
+        const style = getComputedStyle(td);
+        return {
+          pinned: style.position === "sticky",
+          left: rect.left,
+          right: rect.right,
+          opacity: Number(style.opacity),
+          background: style.backgroundColor,
+        };
+      });
+      const pinned = cells.filter((cell) => cell.pinned);
+      const data = cells.filter((cell) => !cell.pinned);
+      return {
+        pinnedRight: Math.max(...pinned.map((cell) => cell.right)),
+        dataLeft: data[0]?.left ?? 0,
+        pinnedStyles: pinned.map((cell) => ({
+          opacity: cell.opacity,
+          background: cell.background,
+        })),
+      };
+    });
+    expect(geometry).not.toBeNull();
+    if (!geometry) return;
+
+    // At rest the sticky columns sit before the data: the first data column
+    // starts at (or after) their right edge instead of sliding underneath them.
+    expect(geometry.dataLeft).toBeGreaterThanOrEqual(Math.floor(geometry.pinnedRight));
+
+    // Scrolled, the data does pass under the sticky columns, so those columns
+    // must be fully opaque: a translucent sticky cell lets the scrolled values
+    // show through as if the sticky columns overlapped them.
+    await grid.evaluate((el) => {
+      el.scrollLeft = 60;
+    });
+    const scrolledLeft = await grid.evaluate((el) => {
+      const row = el.querySelector("tbody tr");
+      const dataCell = [...(row?.querySelectorAll("td") ?? [])].find(
+        (td) => getComputedStyle(td).position !== "sticky",
+      );
+      return { scrollLeft: el.scrollLeft, dataLeft: dataCell?.getBoundingClientRect().left ?? 0 };
+    });
+    expect(scrolledLeft.scrollLeft).toBeGreaterThan(0);
+    expect(scrolledLeft.dataLeft).toBeLessThan(geometry.pinnedRight);
+
+    for (const style of geometry.pinnedStyles) {
+      expect(style.opacity).toBe(1);
+      expect(style.background).not.toBe("rgba(0, 0, 0, 0)");
+    }
+  },
+);
+
 When("I commit the pending cell edits", async ({ page }) => {
   await page.getByRole("button", { name: "Commit…" }).click();
   const review = page.getByRole("dialog");

@@ -11,6 +11,7 @@ Feature: CSV files as editable databases
     Then I should see cell value "eve_edited" in column "name"
     When I commit the pending cell edits
     Then I should see the CSV save bar with 1 unsaved changes
+    And the sticky columns should stay clear of the first data column
 
     When I click Add row
     And I fill the row editor field "id" with "11"
