@@ -134,3 +134,45 @@ describe("createSqlEditorViewZoneDom", () => {
     expect(onAction).toHaveBeenCalledWith("run");
   });
 });
+
+describe("createSqlEditorViewZoneDom with an ambient document", () => {
+  it("renders the action strip for a context label when only a label is passed", () => {
+    const onAction = vi.fn();
+    const doc = {
+      createElement: (tag: string) => ({
+        tag,
+        className: "",
+        style: {} as Record<string, string>,
+        textContent: "",
+        type: "",
+        dataset: {} as Record<string, string>,
+        attributes: {} as Record<string, string>,
+        children: [] as unknown[],
+        setAttribute(name: string, value: string) {
+          this.attributes[name] = value;
+        },
+        addEventListener: () => undefined,
+        appendChild(child: unknown) {
+          this.children.push(child);
+          return child;
+        },
+      }),
+    } as unknown as Document;
+
+    vi.stubGlobal("document", doc);
+    try {
+      const root = createSqlEditorViewZoneDom(
+        [{ id: "run", label: "Run" }],
+        onAction,
+        "Statement 2 of 3",
+      );
+
+      expect(root.dataset.action).toBeUndefined();
+      expect(root.children).toHaveLength(1);
+      const button = root.children[0] as unknown as { dataset: Record<string, string> };
+      expect(button.dataset.action).toBe("run");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

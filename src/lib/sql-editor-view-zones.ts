@@ -82,10 +82,13 @@ export const createSqlEditorViewZoneDom = (
   doc?: Document,
 ): HTMLElement => {
   const contextLabel = typeof contextLabelOrDoc === "string" ? contextLabelOrDoc : undefined;
+  const ambientDocument = typeof document === "undefined" ? undefined : document;
+  // A label string must not swallow the document argument: fall back to the
+  // ambient document so multi-statement labels still render their action strip.
   const documentRef =
     typeof contextLabelOrDoc === "string"
-      ? doc
-      : (contextLabelOrDoc ?? doc ?? (typeof document === "undefined" ? undefined : document));
+      ? (doc ?? ambientDocument)
+      : (contextLabelOrDoc ?? doc ?? ambientDocument);
   if (!documentRef) throw new Error("A document is required to render SQL editor actions");
   const root = documentRef.createElement("div");
   root.className = "dadabase-sql-view-zone";
